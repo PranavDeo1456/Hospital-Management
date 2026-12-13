@@ -71,5 +71,3 @@ SELECT DATABASE();
 
 SELECT * FROM hospital_db.Patient;
 
-SELECT * FROM hospital_db.Patient
-WHERE patient_id = 105;
