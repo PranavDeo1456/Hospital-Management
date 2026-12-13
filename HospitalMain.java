@@ -1,11 +1,10 @@
-
+	
 import java.sql.*;
 import java.util.Scanner;
 
 public class HospitalMain {
 
     static Scanner sc = new Scanner(System.in);
-
     static Connection con;
 
     public static void main(String[] args) {
@@ -18,6 +17,8 @@ public class HospitalMain {
                 "root",
                 "Data"
             );
+
+            con.setAutoCommit(true);
 
             System.out.println("Hospital Database Connected!");
 
@@ -93,12 +94,15 @@ public class HospitalMain {
             } while (choice != 0);
 
             con.close();
+            sc.close();
 
         } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
+    // 1. ADD PATIENT
     static void addPatient() throws SQLException {
 
         System.out.print("Enter Patient ID: ");
@@ -117,56 +121,71 @@ public class HospitalMain {
 
         String sql = "INSERT INTO Patient VALUES (?, ?, ?, ?)";
 
-        PreparedStatement ps = con.prepareStatement(sql);
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-        ps.setInt(1, id);
-        ps.setString(2, name);
-        ps.setInt(3, age);
-        ps.setString(4, contact);
+            ps.setInt(1, id);
+            ps.setString(2, name);
+            ps.setInt(3, age);
+            ps.setString(4, contact);
 
-        ps.executeUpdate();
+            int rows = ps.executeUpdate();
 
-        System.out.println("Patient Added Successfully!");
-    }
-
-    static void displayPatients() throws SQLException {
-
-        Statement st = con.createStatement();
-
-        ResultSet rs = st.executeQuery("SELECT * FROM Patient");
-
-        while (rs.next()) {
-            System.out.println(
-                rs.getInt("patient_id") + " " +
-                rs.getString("patient_name") + " " +
-                rs.getInt("age") + " " +
-                rs.getString("contact")
-            );
+            if (rows > 0) {
+                System.out.println("Patient Added Successfully!");
+                System.out.println("Rows inserted: " + rows);
+            } else {
+                System.out.println("Patient Not Added!");
+            }
         }
     }
 
+    // 2. DISPLAY PATIENTS
+    static void displayPatients() throws SQLException {
+
+        String sql = "SELECT * FROM Patient";
+
+        try (Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+
+            System.out.println("\n----- PATIENT DETAILS -----");
+
+            while (rs.next()) {
+                System.out.println(
+                    rs.getInt("patient_id") + " " +
+                    rs.getString("patient_name") + " " +
+                    rs.getInt("age") + " " +
+                    rs.getString("contact")
+                );
+            }
+        }
+    }
+
+    // 3. SEARCH PATIENT
     static void searchPatient() throws SQLException {
 
         System.out.print("Enter Patient ID: ");
         int id = sc.nextInt();
 
-        PreparedStatement ps = con.prepareStatement(
-            "SELECT * FROM Patient WHERE patient_id=?"
-        );
+        String sql = "SELECT * FROM Patient WHERE patient_id=?";
 
-        ps.setInt(1, id);
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-        ResultSet rs = ps.executeQuery();
+            ps.setInt(1, id);
 
-        if (rs.next()) {
-            System.out.println("Name: " + rs.getString("patient_name"));
-            System.out.println("Age: " + rs.getInt("age"));
-            System.out.println("Contact: " + rs.getString("contact"));
-        } else {
-            System.out.println("Patient Not Found!");
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    System.out.println("Name: " + rs.getString("patient_name"));
+                    System.out.println("Age: " + rs.getInt("age"));
+                    System.out.println("Contact: " + rs.getString("contact"));
+                } else {
+                    System.out.println("Patient Not Found!");
+                }
+            }
         }
     }
 
+    // 4. UPDATE PATIENT CONTACT
     static void updatePatient() throws SQLException {
 
         System.out.print("Enter Patient ID: ");
@@ -176,34 +195,42 @@ public class HospitalMain {
         System.out.print("Enter New Contact: ");
         String contact = sc.nextLine();
 
-        PreparedStatement ps = con.prepareStatement(
-            "UPDATE Patient SET contact=? WHERE patient_id=?"
-        );
+        String sql = "UPDATE Patient SET contact=? WHERE patient_id=?";
 
-        ps.setString(1, contact);
-        ps.setInt(2, id);
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-        int rows = ps.executeUpdate();
+            ps.setString(1, contact);
+            ps.setInt(2, id);
 
-        System.out.println(rows > 0 ? "Updated Successfully!" : "Patient Not Found!");
+            int rows = ps.executeUpdate();
+
+            System.out.println(
+                rows > 0 ? "Updated Successfully!" : "Patient Not Found!"
+            );
+        }
     }
 
+    // 5. DELETE PATIENT
     static void deletePatient() throws SQLException {
 
         System.out.print("Enter Patient ID: ");
         int id = sc.nextInt();
 
-        PreparedStatement ps = con.prepareStatement(
-            "DELETE FROM Patient WHERE patient_id=?"
-        );
+        String sql = "DELETE FROM Patient WHERE patient_id=?";
 
-        ps.setInt(1, id);
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-        int rows = ps.executeUpdate();
+            ps.setInt(1, id);
 
-        System.out.println(rows > 0 ? "Deleted Successfully!" : "Patient Not Found!");
+            int rows = ps.executeUpdate();
+
+            System.out.println(
+                rows > 0 ? "Deleted Successfully!" : "Patient Not Found!"
+            );
+        }
     }
 
+    // 6. ADD DOCTOR
     static void addDoctor() throws SQLException {
 
         System.out.print("Enter Doctor ID: ");
@@ -216,19 +243,21 @@ public class HospitalMain {
         System.out.print("Enter Specialization: ");
         String specialization = sc.nextLine();
 
-        PreparedStatement ps = con.prepareStatement(
-            "INSERT INTO Doctor VALUES (?, ?, ?)"
-        );
+        String sql = "INSERT INTO Doctor VALUES (?, ?, ?)";
 
-        ps.setInt(1, id);
-        ps.setString(2, name);
-        ps.setString(3, specialization);
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-        ps.executeUpdate();
+            ps.setInt(1, id);
+            ps.setString(2, name);
+            ps.setString(3, specialization);
 
-        System.out.println("Doctor Added Successfully!");
+            ps.executeUpdate();
+
+            System.out.println("Doctor Added Successfully!");
+        }
     }
 
+    // 7. SEARCH DOCTOR BY SPECIALIZATION
     static void searchDoctor() throws SQLException {
 
         sc.nextLine();
@@ -236,23 +265,34 @@ public class HospitalMain {
         System.out.print("Enter Specialization: ");
         String specialization = sc.nextLine();
 
-        PreparedStatement ps = con.prepareStatement(
-            "SELECT * FROM Doctor WHERE specialization=?"
-        );
+        String sql = "SELECT * FROM Doctor WHERE specialization=?";
 
-        ps.setString(1, specialization);
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-        ResultSet rs = ps.executeQuery();
+            ps.setString(1, specialization);
 
-        while (rs.next()) {
-            System.out.println(
-                rs.getInt("doctor_id") + " " +
-                rs.getString("doctor_name") + " " +
-                rs.getString("specialization")
-            );
+            try (ResultSet rs = ps.executeQuery()) {
+
+                boolean found = false;
+
+                while (rs.next()) {
+                    found = true;
+
+                    System.out.println(
+                        rs.getInt("doctor_id") + " " +
+                        rs.getString("doctor_name") + " " +
+                        rs.getString("specialization")
+                    );
+                }
+
+                if (!found) {
+                    System.out.println("Doctor Not Found!");
+                }
+            }
         }
     }
 
+    // 8. BOOK APPOINTMENT
     static void bookAppointment() throws SQLException {
 
         System.out.print("Enter Patient ID: ");
@@ -265,19 +305,23 @@ public class HospitalMain {
         System.out.print("Enter Appointment Date (YYYY-MM-DD): ");
         String date = sc.nextLine();
 
-        PreparedStatement ps = con.prepareStatement(
-            "INSERT INTO Appointment (patient_id, doctor_id, appointment_date) VALUES (?, ?, ?)"
-        );
+        String sql =
+            "INSERT INTO Appointment " +
+            "(patient_id, doctor_id, appointment_date) VALUES (?, ?, ?)";
 
-        ps.setInt(1, patientId);
-        ps.setInt(2, doctorId);
-        ps.setDate(3, Date.valueOf(date));
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-        ps.executeUpdate();
+            ps.setInt(1, patientId);
+            ps.setInt(2, doctorId);
+            ps.setDate(3, Date.valueOf(date));
 
-        System.out.println("Appointment Booked Successfully!");
+            ps.executeUpdate();
+
+            System.out.println("Appointment Booked Successfully!");
+        }
     }
 
+    // 9. DISPLAY APPOINTMENTS
     static void displayAppointments() throws SQLException {
 
         String sql =
@@ -287,30 +331,33 @@ public class HospitalMain {
             "JOIN Patient p ON a.patient_id=p.patient_id " +
             "JOIN Doctor d ON a.doctor_id=d.doctor_id";
 
-        Statement st = con.createStatement();
+        try (Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
 
-        ResultSet rs = st.executeQuery(sql);
+            System.out.println("\n----- APPOINTMENT DETAILS -----");
 
-        while (rs.next()) {
-            System.out.println(
-                "Appointment: " + rs.getInt("appointment_id") +
-                " | Patient: " + rs.getString("patient_name") +
-                " | Doctor: " + rs.getString("doctor_name") +
-                " | Date: " + rs.getDate("appointment_date")
-            );
+            while (rs.next()) {
+                System.out.println(
+                    "Appointment: " + rs.getInt("appointment_id") +
+                    " | Patient: " + rs.getString("patient_name") +
+                    " | Doctor: " + rs.getString("doctor_name") +
+                    " | Date: " + rs.getDate("appointment_date")
+                );
+            }
         }
     }
 
+    // 10. COUNT PATIENTS
     static void countPatients() throws SQLException {
 
-        Statement st = con.createStatement();
+        String sql = "SELECT COUNT(*) AS total FROM Patient";
 
-        ResultSet rs = st.executeQuery(
-            "SELECT COUNT(*) AS total FROM Patient"
-        );
+        try (Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
 
-        if (rs.next()) {
-            System.out.println("Total Patients: " + rs.getInt("total"));
+            if (rs.next()) {
+                System.out.println("Total Patients: " + rs.getInt("total"));
+            }
         }
     }
 }
